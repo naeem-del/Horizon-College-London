@@ -272,6 +272,37 @@ router.post('/courses/:id/modules', async (req, res) => {
   }
   res.redirect(`/admin/courses/${req.params.id}/content`);
 });
+// Add a SCORM package to an existing course: each unit in it becomes a module (after any already there),
+// and each activity a lesson that launches it
+router.post('/courses/:id/scorm', async (req, res) => {
+  const pkg = scormUpload(req.body);
+  const to = `/admin/courses/${req.params.id}/content`;
+  if (!(await teaches(req, req.params.id))) { if (pkg) await scorm.remove(pkg.folder); return noAccess(res); }
+  if (!pkg) { flash(req, 'error', 'Choose the SCORM package (.zip) to upload.'); return res.redirect(to); }
+  let installed;
+  try { installed = await scorm.install(pkg.folder, pkg.home); } catch (err) {
+    await scorm.remove(pkg.folder);
+    flash(req, 'error', `The SCORM package wasn’t added: ${err.message}`); return res.redirect(to);
+  }
+  try {
+    await db.tx(async t => {
+      const start = (await t.get('SELECT COALESCE(MAX(position),0) p FROM modules WHERE course_id=?', req.params.id)).p;
+      for (const [i, u] of installed.units.entries()) {
+        const moduleId = (await t.get('INSERT INTO modules (course_id,title,position) VALUES (?,?,?) RETURNING id', req.params.id, u.title, start + i + 1)).id;
+        for (const [j, l] of u.lessons.entries()) {
+          await t.run(`INSERT INTO lessons (module_id,title,kind,content,position,scorm_folder,scorm_launch,scorm_version) VALUES (?,?,'lesson','',?,?,?,?)`,
+            moduleId, l.title, j + 1, installed.folder, l.launch, installed.version);
+        }
+      }
+    });
+  } catch (err) {
+    await scorm.remove(installed.folder);
+    throw err;
+  }
+  const n = installed.units.length;
+  flash(req, 'success', `SCORM ${installed.version} package added: ${n} module${n === 1 ? '' : 's'} and ${installed.count} lesson${installed.count === 1 ? '' : 's'}.`);
+  res.redirect(to);
+});
 router.post('/modules/:id', async (req, res) => {
   const m = await db.get('SELECT * FROM modules WHERE id=?', req.params.id);
   if (!m) return res.redirect('/admin/courses');
@@ -831,6 +862,11 @@ router.get('/enquiries', adminOnly, async (req, res) => {
 router.post('/enquiries/:id', adminOnly, async (req, res) => {
   const q = await db.get('SELECT * FROM enquiries WHERE id=?', req.params.id);
   if (!q) return res.redirect('/admin/enquiries');
+  if (req.body.delete) {
+    await db.run('DELETE FROM enquiries WHERE id=?', q.id);
+    flash(req, 'success', 'Enquiry deleted.');
+    return res.redirect('/admin/enquiries');
+  }
   if (req.body.convert) {
     // Create (or reuse) the learner account and open the course, all in one go
     const temp = crypto.randomBytes(5).toString('hex');

@@ -1,7 +1,9 @@
 <%- include('../partials/header') %>
 <%- include('../partials/portal-nav') %>
-<div class="portal-main"><div class="wrap player">
-  <%- include('_nav') %>
+<%# A course made only of SCORM lessons is played through the package's own menu, so it gets the full width without the sidebar %>
+<% const all = modules.flatMap(m => m.lessons), scormOnly = all.length > 0 && all.every(l => l.scorm_folder); %>
+<div class="portal-main"><div class="wrap player<%= scormOnly ? ' player-full' : '' %>">
+  <% if (!scormOnly) { %><%- include('_nav') %><% } %>
   <div class="lesson">
     <p class="muted" style="margin:0"><%= [course.level, course.body_name].filter(Boolean).join(', ') %></p>
     <h1 style="font-size:2.3rem"><%= course.title %></h1>

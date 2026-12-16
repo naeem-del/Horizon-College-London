@@ -6,7 +6,8 @@
     <h3>Ready to start?</h3><p>Use the <a href="/enrol">enrolment form</a> and we’ll take it from there.</p>
   </div>
   <form class="form-card" method="post" action="/contact">
-    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="form_token" value="<%= formToken() %>">
+    <label class="hp" aria-hidden="true">Leave blank <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
     <div class="two">
       <label class="field"><span>Name</span><input type="text" name="name" required autocomplete="name"></label>
       <label class="field"><span>Email</span><input type="email" name="email" required autocomplete="email"></label>

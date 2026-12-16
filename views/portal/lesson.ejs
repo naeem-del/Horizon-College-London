@@ -1,8 +1,10 @@
 <%- include('../partials/header') %>
 <%- include('../partials/portal-nav') %>
-<div class="portal-main"><div class="wrap player">
-  <%- include('_nav') %>
+<%# A SCORM lesson brings its own menu, so it gets the full width without the course sidebar %>
+<div class="portal-main"><div class="wrap player<%= scormData ? ' player-full' : '' %>">
+  <% if (!scormData) { %><%- include('_nav') %><% } %>
   <article class="lesson<%= scormData ? ' lesson-scorm' : '' %>">
+    <% if (scormData) { %><a class="back-link small" href="/portal/courses/<%= course.slug %>">&larr; <%= course.title %></a><% } %>
     <p class="muted" style="margin:0"><%= lesson.kind === 'assignment' ? 'Assignment' : scormData ? 'Interactive lesson' : 'Lesson' %></p>
     <h1 class="lesson-title"><%= lesson.title %></h1>
     <% const ds = dueState(lesson.due, submissions[0] && submissions[0].status); if (ds || lesson.total_marks) { %>
