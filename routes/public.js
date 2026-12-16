@@ -2,6 +2,11 @@ const router = require('express').Router();
 const { db } = require('../db');
 const { flash } = require('../middleware');
 const { sendMail } = require('../mailer');
+const spam = require('../spam-guard');
+
+router.use((req, res, next) => { res.locals.formToken = spam.formToken; next(); });
+const TOO_MANY = 'You’ve sent several messages in the last few minutes. Please wait 15 minutes and try again, or email us.';
+const STALE = 'This page was open for a long time, so please check your details and send it again.';
 
 const courseSelect = `SELECT c.*, ab.name AS body_name, ab.slug AS body_slug, ab.logo AS body_logo
   FROM courses c LEFT JOIN awarding_bodies ab ON ab.id = c.awarding_body_id`;
@@ -75,13 +80,17 @@ router.post('/enrol', async (req, res) => {
     course_id: Number(req.body.course_id) || null, message: (req.body.message || '').trim(),
   };
   const errors = [];
+  const verdict = spam.check(req.body, v.message);
+  if (verdict === 'bot') return res.render('public/enrol-done', { title: 'Enrolment received', name: v.name, course: { title: 'your chosen course' } });
+  if (verdict === 'stale') errors.push(STALE);
   if (!v.name) errors.push('Enter your full name.');
+  if (v.name.length > 100 || v.email.length > 254 || v.phone.length > 30 || v.message.length > 5000) errors.push('One of your answers is too long.');
   if (!v.dob) errors.push('Enter your date of birth.');
   if (!/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/.test(v.postcode)) errors.push('Enter a valid UK postcode, for example E1 6AN.');
   if (!v.email || !/^\S+@\S+\.\S+$/.test(v.email)) errors.push('Enter an email address so we can reply.');
   const course = v.course_id ? await db.get('SELECT id,title FROM courses WHERE id=?', v.course_id) : null;
   if (!course) errors.push('Choose the course you’re interested in.');
-  if (req.body.website) errors.push('Spam check failed.'); // honeypot field
+  if (!errors.length && await spam.tooMany(req.ip)) errors.push(TOO_MANY);
 
   if (errors.length) {
     const courses = await enrolCourses();
@@ -103,15 +112,19 @@ router.post('/enrol', async (req, res) => {
 
 router.get('/contact', (req, res) => res.render('public/contact', { title: 'Contact' }));
 router.post('/contact', async (req, res) => {
-  const { name = '', email = '', message = '' } = req.body;
-  if (!name.trim() || !email.trim() || !message.trim()) {
-    flash(req, 'error', 'Fill in your name, email and message.');
-    return res.redirect('/contact');
-  }
-  await db.run('INSERT INTO enquiries (name,email,message) VALUES (?,?,?)', name.trim(), email.trim(), message.trim());
-  await sendMail({ to: process.env.NOTIFY_EMAIL || 'info@horizoncollegelondon.com', replyTo: email, subject: `Website message from ${name}`, text: message });
-  flash(req, 'success', 'Message sent. We’ll reply within one working day.');
-  res.redirect('/contact');
+  const name = String(req.body.name || '').trim(), email = String(req.body.email || '').trim(), message = String(req.body.message || '').trim();
+  const sent = () => { flash(req, 'success', 'Message sent. We’ll reply within one working day.'); res.redirect('/contact'); };
+  const refuse = text => { flash(req, 'error', text); res.redirect('/contact'); };
+  const verdict = spam.check(req.body, message);
+  if (verdict === 'bot') return sent(); // look the same as a real send, so bots learn nothing
+  if (verdict === 'stale') return refuse(STALE);
+  if (!name || !email || !message) return refuse('Fill in your name, email and message.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return refuse('Enter a valid email address so we can reply.');
+  if (name.length > 100 || message.length > 5000) return refuse('Keep your name under 100 characters and your message under 5,000.');
+  if (await spam.tooMany(req.ip)) return refuse(TOO_MANY);
+  await db.run('INSERT INTO enquiries (name,email,message) VALUES (?,?,?)', name, email, message);
+  await sendMail({ to: process.env.NOTIFY_EMAIL || 'info@horizoncollegelondon.com', replyTo: email, subject: `Website message from ${name.replace(/\s+/g, ' ')}`, text: message });
+  sent();
 });
 
 module.exports = router;

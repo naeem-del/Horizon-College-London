@@ -334,6 +334,9 @@ textarea { min-height: 130px; resize: vertical; }
 
 /* Course player */
 .player { display: grid; grid-template-columns: 300px 1fr; gap: 28px; align-items: start; }
+.player.player-full { grid-template-columns: 1fr; }
+.lesson-scorm .back-link { display: inline-block; margin-bottom: 14px; color: var(--navy); font-weight: 600; text-decoration: none; }
+.lesson-scorm .back-link:hover { text-decoration: underline; }
 .player-nav { position: sticky; top: 96px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; max-height: calc(100vh - 120px); overflow: auto; }
 .player-nav h4 { margin: 18px 0 6px; font-size: .85rem; color: var(--slate); font-weight: 600; }
 .player-nav h4:first-of-type { margin-top: 8px; }

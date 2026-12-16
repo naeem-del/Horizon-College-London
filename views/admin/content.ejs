@@ -27,7 +27,16 @@
   <% } %>
 </div>
 
-<p class="muted">Organise the course into modules (units), then add lessons and assignments. Assignments let learners upload work for review, with a deadline.</p>
+<form class="form-card scorm-add" method="post" action="/admin/courses/<%= course.id %>/scorm" data-direct-upload="/admin/uploads/sign" style="max-width:none">
+  <%- include('../partials/csrf') %>
+  <h3 style="margin-top:0">Upload a SCORM package</h3>
+  <p class="small muted">Have the whole course as a SCORM 1.2 or 2004 .zip (from Articulate, Captivate, iSpring, Elucidat or similar)? Upload it here and its units and lessons are set up for you<%= modules.length ? ', after the modules already on this course' : '' %>.</p>
+  <label class="field"><span>SCORM package (.zip)</span><input type="file" data-upload="scorm" data-sign-url="/admin/uploads/scorm-sign" data-max-mb="<%= uploadMB('scorm') %>" data-file-max-mb="<%= storageFileMB %>" accept=".zip,application/zip" required>
+    <small>Up to <%= uploadMB('scorm') %> MB. It’s unzipped in your browser, so keep this page open until it finishes.</small></label>
+  <button class="btn btn-navy">Upload package</button>
+</form>
+
+<p class="muted">Or build it yourself: organise the course into modules (units), then add lessons and assignments. Assignments let learners upload work for review, with a deadline.</p>
 
 <% modules.forEach((m, i) => { %>
   <div class="module-box">

@@ -70,5 +70,15 @@ module.exports = app;
 // Run directly (npm start / npm run dev): listen on a port. On Vercel, api/index.js hands each request to the app.
 if (require.main === module) {
   const port = process.env.PORT || 3000;
-  app.listen(port, () => console.log(`Horizon College site running on http://localhost:${port}`));
+  // Express 5 calls this with an error if listening fails (e.g. the port is still in use).
+  app.listen(port, err => {
+    if (err) {
+      console.error(err.code === 'EADDRINUSE'
+        ? `Port ${port} is already in use: stop the other server (or set PORT) and try again.`
+        : `Could not start the server: ${err.message}`);
+      process.exitCode = 1;
+      return;
+    }
+    console.log(`Horizon College site running on http://localhost:${port}`);
+  });
 }
