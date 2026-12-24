@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Certificate: <%= cert.course_title %> · <%= siteName %></title>
+<link rel="icon" href="/images/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E9ECF2; font-family: Figtree, system-ui, sans-serif; color: #1B2233; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto; padding: 18px 20px; }
+  .bar a.back { color: #14213D; font-weight: 600; text-decoration: none; }
+  .bar a.back:hover { text-decoration: underline; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 10px 18px; font: 600 15px Figtree, sans-serif; text-decoration: none; cursor: pointer; border: 2px solid #14213D; }
+  .btn-gold { background: #F2A93B; border-color: #F2A93B; color: #14213D; }
+  .btn-line { background: #fff; color: #14213D; }
+  .revoked { max-width: 1180px; margin: 0 auto 14px; padding: 12px 20px; background: #FBE9E7; color: #8A2E25; border-radius: 12px; font-weight: 600; }
+  .stage { padding: 0 16px 40px; overflow: hidden; }
+  .scaler { transform-origin: top left; margin: 0 auto; }
+  .page { width: 297mm; height: 210mm; background: #fff; position: relative; overflow: hidden; box-shadow: 0 18px 40px -24px rgba(20,33,61,.45); }
+  .frame { position: absolute; inset: 9mm; border: 2.2mm solid #14213D; }
+  .frame::after { content: ""; position: absolute; inset: 2.6mm; border: .5mm solid #F2A93B; }
+  .corner { position: absolute; width: 16mm; height: 16mm; border-color: #F2A93B; border-style: solid; z-index: 2; }
+  .c1 { top: 15mm; left: 15mm; border-width: 1.2mm 0 0 1.2mm; } .c2 { top: 15mm; right: 15mm; border-width: 1.2mm 1.2mm 0 0; }
+  .c3 { bottom: 15mm; left: 15mm; border-width: 0 0 1.2mm 1.2mm; } .c4 { bottom: 15mm; right: 15mm; border-width: 0 1.2mm 1.2mm 0; }
+  .sunwrap { position: absolute; left: 14mm; right: 14mm; top: 14mm; bottom: 60mm; overflow: hidden; z-index: 0; }
+  .sun { position: absolute; left: 50%; bottom: -80mm; width: 160mm; height: 160mm; margin-left: -80mm; border-radius: 50%; background: radial-gradient(circle, #FDF1DC 0 64%, rgba(253,241,220,.45) 64.4% 100%); }
+  .horizon { position: absolute; left: 24mm; right: 24mm; bottom: 60mm; height: .6mm; background: linear-gradient(90deg, transparent, #F2A93B 15%, #F2A93B 85%, transparent); z-index: 1; }
+  .content { position: relative; z-index: 3; height: 100%; padding: 22mm 30mm 0; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 4mm; }
+  .brand img { width: 19mm; height: 19mm; }
+  .brand .name { text-align: left; font-family: "Young Serif", Georgia, serif; color: #14213D; font-size: 7.4mm; line-height: 1.05; }
+  .brand .name small { display: block; font-family: Figtree, sans-serif; font-size: 3.3mm; color: #5A6478; letter-spacing: .25em; text-transform: uppercase; margin-top: 1mm; }
+  h1 { font-family: "Young Serif", Georgia, serif; font-weight: 400; color: #14213D; font-size: 13mm; margin: 9mm 0 0; }
+  .kicker { font-size: 3.6mm; letter-spacing: .42em; text-transform: uppercase; color: #C9821A; font-weight: 700; margin-top: 2.5mm; }
+  .learner { font-family: "Young Serif", Georgia, serif; font-size: 15mm; color: #14213D; line-height: 1.1; padding: 0 12mm 2.5mm; margin-top: 11mm; border-bottom: .5mm solid #F2A93B; white-space: nowrap; max-width: 230mm; }
+  .lead { font-size: 4.4mm; color: #5A6478; margin: 6mm 0 0; }
+  .course { font-family: "Young Serif", Georgia, serif; font-size: 8mm; color: #22335C; margin: 2mm 0 1.5mm; max-width: 230mm; line-height: 1.15; }
+  .course.long { font-size: 6.4mm; }
+  .meta { font-size: 4mm; color: #5A6478; }
+  .meta b { color: #1B2233; font-weight: 600; }
+  .foot { position: absolute; z-index: 3; left: 30mm; right: 30mm; bottom: 22mm; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10mm; }
+  .sig { text-align: left; }
+  .sig .script { font-family: "Young Serif", Georgia, serif; font-size: 6.2mm; color: #22335C; min-height: 9mm; }
+  .sig .line { border-top: .4mm solid #14213D; width: 80mm; padding-top: 1.5mm; font-size: 3.6mm; }
+  .sig .line b { display: block; font-size: 3.9mm; }
+  .seal { width: 30mm; height: 30mm; border-radius: 50%; background: #14213D; color: #F2A93B; display: grid; place-items: center; text-align: center; box-shadow: 0 0 0 1.2mm #fff, 0 0 0 1.8mm #F2A93B; font-size: 2.6mm; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; line-height: 1.35; }
+  .seal span { font-family: "Young Serif", Georgia, serif; font-size: 5.6mm; letter-spacing: 0; text-transform: none; display: block; color: #fff; }
+  .verify { display: flex; justify-content: flex-end; align-items: end; gap: 4mm; text-align: right; font-size: 3.3mm; color: #5A6478; }
+  .verify b { display: block; color: #1B2233; font-size: 3.9mm; letter-spacing: .04em; }
+  .qr { width: 22mm; height: 22mm; border: .35mm solid #14213D; padding: 1.6mm; background: #fff; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .stamp { position: absolute; z-index: 5; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg); border: 2mm solid #B4443A; color: #B4443A; font: 700 18mm Figtree, sans-serif; letter-spacing: .1em; padding: 2mm 8mm; opacity: .7; }
+  @media print {
+    body { background: #fff; } .bar, .revoked { display: none; } .stage { padding: 0; }
+    .scaler { transform: none !important; height: auto !important; width: auto !important; } .page { box-shadow: none; }
+  }
+</style>
+</head><body>
+<div class="bar">
+  <a class="back" href="<%= back %>">&larr; Back</a>
+  <div class="actions">
+    <% if (!cert.revoked_at) { %><a class="btn btn-gold" href="/certificates/<%= cert.code %>/download">Download PDF</a><% } %>
+    <button class="btn btn-line" type="button" onclick="window.print()">Print</button>
+  </div>
+</div>
+<% if (cert.revoked_at) { %><div class="revoked" role="alert">This certificate was revoked on <%= date(cert.revoked_at) %><%= cert.revoke_reason ? `: ${cert.revoke_reason}` : '' %>. It is no longer valid.</div><% } %>
+<div class="stage"><div class="scaler" id="scaler"><div class="page" id="page">
+  <div class="sunwrap"><div class="sun"></div></div><div class="horizon"></div><div class="frame"></div>
+  <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+  <div class="content">
+    <div class="brand"><img src="/images/logo.png" alt=""><div class="name">Horizon College<small>London</small></div></div>
+    <h1>Certificate of Completion</h1>
+    <div class="kicker">This is to certify that</div>
+    <div class="learner" id="learner"><%= cert.learner_name %></div>
+    <div class="lead">has successfully completed the course</div>
+    <div class="course<%= cert.course_title.length > 55 ? ' long' : '' %>"><%= cert.course_title %></div>
+    <div class="meta"><% if (cert.course_level) { %><%= cert.course_level %> &middot; <% } %><% if (cert.hours) { %><b><%= cert.hours %></b> &middot; <% } %>Completed on <b><%= completed %></b></div>
+  </div>
+  <div class="foot">
+    <div class="sig"><div class="script"><%= cert.signatory || '' %></div><div class="line"><b><%= cert.signatory || 'Horizon College London' %></b><%= cert.signatory_title || 'Authorised signatory' %></div></div>
+    <div class="seal"><div><span>HCL</span>Verified<br>certificate</div></div>
+    <div class="verify"><div>Certificate no.<b><%= cert.code %></b>Verify at <%= verifyHost %></div><div class="qr"><%- qr %></div></div>
+  </div>
+  <% if (cert.revoked_at) { %><div class="stamp">REVOKED</div><% } %>
+</div></div></div>
+<script>
+  // Shrink a long name to fit, then scale the A4 page down to fit the screen
+  (function () {
+    var name = document.getElementById('learner'), size = parseFloat(getComputedStyle(name).fontSize);
+    while (name.scrollWidth > name.clientWidth && size > 20) { size -= 2; name.style.fontSize = size + 'px'; }
+    var page = document.getElementById('page'), scaler = document.getElementById('scaler');
+    function fit() {
+      var w = page.offsetWidth, h = page.offsetHeight, s = Math.min(1, (document.documentElement.clientWidth - 32) / w);
+      scaler.style.transform = 'scale(' + s + ')'; scaler.style.width = w + 'px'; scaler.style.height = h * s + 'px';
+      scaler.style.marginLeft = Math.max(0, (document.documentElement.clientWidth - 32 - w * s) / 2) + 'px';
+    }
+    fit(); addEventListener('resize', fit);
+  })();
+</script>
+</body></html>

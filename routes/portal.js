@@ -7,6 +7,7 @@ const storage = require('../storage');
 const documents = require('../documents');
 const learning = require('../learning');
 const scorm = require('../scorm');
+const certificates = require('../certificates');
 
 router.use(requireLogin);
 
@@ -35,13 +36,14 @@ async function loadCourseForLearner(req, slug) {
 }
 
 router.get('/', async (req, res) => {
-  const [enrolments, feedback] = await Promise.all([
+  const [enrolments, feedback, certs] = await Promise.all([
     db.all(`SELECT e.*, c.title, c.slug, c.level, c.image, ab.name body_name FROM enrolments e
       JOIN courses c ON c.id=e.course_id LEFT JOIN awarding_bodies ab ON ab.id=c.awarding_body_id
       WHERE e.user_id=? ORDER BY e.created_at DESC`, req.user.id),
     db.all(`SELECT s.*, l.title lesson_title, l.total_marks, c.title course_title, c.slug course_slug FROM submissions s
       JOIN lessons l ON l.id=s.lesson_id JOIN modules m ON m.id=l.module_id JOIN courses c ON c.id=m.course_id
       WHERE s.user_id=? AND s.reviewed_at IS NOT NULL ORDER BY s.reviewed_at DESC LIMIT 5`, req.user.id),
+    db.all('SELECT code, course_title, completed_on FROM certificates WHERE user_id=? AND revoked_at IS NULL ORDER BY issued_at DESC', req.user.id),
   ]);
   // Assignments still to hand in, soonest deadline first
   const deadlines = [];
@@ -54,7 +56,7 @@ router.get('/', async (req, res) => {
     }
   }));
   deadlines.sort((a, b) => a.due.localeCompare(b.due));
-  res.render('portal/dashboard', { title: 'My learning', enrolments, feedback, deadlines });
+  res.render('portal/dashboard', { title: 'My learning', enrolments, feedback, deadlines, certs, longDate: certificates.longDate });
 });
 
 router.get('/courses/:slug', async (req, res, next) => {
@@ -66,7 +68,8 @@ router.get('/courses/:slug', async (req, res, next) => {
   }
   const { modules, flat } = await outline(req, course.id);
   const next_ = flat.find(l => !l.done) || flat[0];
-  res.render('portal/course', { title: course.title, course, enrolment, modules, prog: progressOf(flat), nextLesson: next_ });
+  const cert = await db.get('SELECT code, completed_on FROM certificates WHERE user_id=? AND course_id=? AND revoked_at IS NULL', req.user.id, course.id);
+  res.render('portal/course', { title: course.title, course, enrolment, modules, prog: progressOf(flat), nextLesson: next_, cert, longDate: certificates.longDate });
 });
 
 router.get('/courses/:slug/lessons/:id', async (req, res, next) => {
@@ -103,13 +106,12 @@ router.get('/courses/:slug/lessons/:id', async (req, res, next) => {
   });
 });
 
-// Records a lesson as done and completes the enrolment once every lesson is done
+// Records a lesson as done; once everything on the course is finished the enrolment is completed and,
+// if the course gives certificates, one is issued (see certificates.js)
 async function markDone(req, courseId, lessonId) {
   await db.run('INSERT INTO lesson_progress (user_id,lesson_id) VALUES (?,?) ON CONFLICT DO NOTHING', req.user.id, lessonId);
-  const p = await progress(req, courseId);
-  if (p.total && p.done === p.total) {
-    await db.run("UPDATE enrolments SET status='completed' WHERE user_id=? AND course_id=? AND status='active'", req.user.id, courseId);
-  }
+  const result = await certificates.completeIfDone(req.user.id, courseId);
+  if (result && result.created) flash(req, 'success', `Congratulations, you’ve completed the course! Your certificate is ready to view and download.`);
 }
 
 router.post('/courses/:slug/lessons/:id/complete', async (req, res, next) => {

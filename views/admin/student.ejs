@@ -76,6 +76,17 @@
               </select>
             </form>
           <% } else if (e.batches) { %><a class="small" href="/admin/courses/<%= e.course_id %>/batches" style="display:block;margin-top:4px">Set up batches for this course</a><% } %>
+          <span class="cert-line">
+            <% if (e.cert) { %>
+              <span class="cert-chip">🎓 <%= e.cert.code %></span>
+              <a href="/certificates/<%= e.cert.code %>" target="_blank">View</a> · <a href="/certificates/<%= e.cert.code %>/download">Download PDF</a>
+            <% } else if (e.teaches && e.status !== 'cancelled') { %>
+              <form method="post" action="/admin/certificates/issue" data-confirm="Issue a certificate for <%= e.title %> to <%= student.name %>? Their enrolment will be marked completed and they’ll be emailed."><%- include('../partials/csrf') %>
+                <input type="hidden" name="user_id" value="<%= student.id %>"><input type="hidden" name="course_id" value="<%= e.course_id %>">
+                <button class="link-btn">🎓 Issue certificate</button>
+              </form>
+            <% } %>
+          </span>
         </span>
         <% if (user.role === 'admin') { %>
         <form method="post" action="/admin/enrolments/<%= e.id %>"><%- include('../partials/csrf') %>
@@ -98,6 +109,10 @@
   <%- include('../partials/documents', { docs, heading: 'Documents',
     intro: `Personal documents on ${student.name}’s profile. Only administrators and ${student.name} can see them.`,
     base: '/admin/documents', saveUrl: `/admin/students/${student.id}/documents`, signUrl: '/admin/uploads/sign' }) %>
+<% } %>
+<% if (certs.length) { %>
+<h3 style="margin-top:28px">Certificates</h3>
+<%- include('../partials/certificate-rows', { rows: certs, showLearner: false }) %>
 <% } %>
 <h3 style="margin-top:28px">Evidence</h3>
 <div class="table-wrap"><table>

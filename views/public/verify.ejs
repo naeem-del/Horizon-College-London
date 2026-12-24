@@ -1,0 +1,28 @@
+<%- include('../partials/header') %>
+<section class="page-head"><div class="wrap"><h1>Check a certificate</h1><p>Enter the certificate number printed on a Horizon College London certificate of completion, or scan its QR code.</p></div></section>
+<section class="section" style="padding-top:44px"><div class="wrap" style="max-width:760px">
+  <form class="form-card verify-form" method="get" action="/verify">
+    <label class="field"><span>Certificate number</span><input type="text" name="code" value="<%= code %>" placeholder="e.g. HCL-2026-7F3K9Q" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <button class="btn btn-navy">Check</button>
+  </form>
+  <% if (searched) { %>
+    <% if (cert && !cert.revoked_at) { %>
+      <div class="verify-result ok" role="status">
+        <p class="verify-badge">✓ Valid certificate</p>
+        <dl>
+          <dt>Awarded to</dt><dd><%= cert.learner_name %></dd>
+          <dt>Course</dt><dd><%= cert.course_title %><%= cert.course_level ? ` (${cert.course_level})` : '' %></dd>
+          <% if (cert.hours) { %><dt>Hours</dt><dd><%= cert.hours %></dd><% } %>
+          <dt>Completed on</dt><dd><%= longDate(cert.completed_on) %></dd>
+          <dt>Certificate no.</dt><dd><%= cert.code %></dd>
+        </dl>
+        <p class="small muted" style="margin:0">Issued by Horizon College London. This is a college certificate of completion, not a qualification certificate from an awarding body.</p>
+      </div>
+    <% } else if (cert) { %>
+      <div class="verify-result bad" role="alert"><p class="verify-badge">✕ This certificate has been revoked</p><p style="margin:0">Certificate <strong><%= cert.code %></strong> was withdrawn by Horizon College London and is no longer valid. If you have questions, please <a href="/contact">contact us</a>.</p></div>
+    <% } else { %>
+      <div class="verify-result bad" role="alert"><p class="verify-badge">No certificate found</p><p style="margin:0">We couldn’t find a certificate with the number <strong><%= code %></strong>. Check it’s typed exactly as printed, for example HCL-2026-7F3K9Q.</p></div>
+    <% } %>
+  <% } %>
+</div></section>
+<%- include('../partials/footer') %>

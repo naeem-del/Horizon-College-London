@@ -1,5 +1,7 @@
 node_modules/
 .env
+.env.*
+!.env.example
 data/*.db*
 uploads/images/*
 uploads/evidence/*
@@ -9,3 +11,6 @@ uploads/policies/*
 uploads/scorm/*
 !uploads/**/.gitkeep
 backups/
+
+# Local test logins (dev only)
+DEV-CREDENTIALS.txt

@@ -1,6 +1,8 @@
 // Fills an empty database with the first admin, a demo learner, Focus Awards and the starter courses.
 // Run once after `npm run migrate`: npm run seed. Does nothing if any account already exists.
 require('dotenv').config({ quiet: true });
+// The demo learner must never be created on the live site by accident; set up live by hand instead
+if (!process.argv.includes('--live-ok')) require('./env-guard').refuseLive('the starter seed (it adds a demo learner)');
 const bcrypt = require('bcryptjs');
 const { db, slugify } = require('../db');
 
