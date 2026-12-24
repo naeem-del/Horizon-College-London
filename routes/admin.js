@@ -132,7 +132,7 @@ router.get('/courses', async (req, res) => {
   const courses = await db.all(`SELECT c.*, ab.name body_name,
       (SELECT COUNT(*) FROM enrolments e WHERE e.course_id=c.id AND e.status IN ('active','pending')) learners,
       (SELECT COUNT(*) FROM lessons l JOIN modules m ON m.id=l.module_id WHERE m.course_id=c.id) lessons,
-      (SELECT string_agg(u.name, ', ') FROM course_staff cs JOIN users u ON u.id=cs.user_id WHERE cs.course_id=c.id) staff
+      (SELECT array_agg(u.name ORDER BY u.name) FROM course_staff cs JOIN users u ON u.id=cs.user_id WHERE cs.course_id=c.id) staff
     FROM courses c LEFT JOIN awarding_bodies ab ON ab.id=c.awarding_body_id WHERE ${myCourses(req)} ORDER BY c.title`);
   res.render('admin/courses', { title: isAdmin(req) ? 'Courses' : 'My courses', courses });
 });
