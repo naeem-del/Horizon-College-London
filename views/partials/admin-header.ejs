@@ -24,6 +24,7 @@
       <div class="group-items" id="nav-teaching">
         <% item('/admin/submissions', 'evidence', 'Evidence review', on('/admin/submissions'), badges.submissions) %>
         <% item('/admin/students', 'learners', 'Learners', sec === 'learners') %>
+        <% item('/admin/certificates', 'certificates', 'Certificates', on('/admin/certificates')) %>
         <% item('/admin/staff', 'staff', 'Staff', sec === 'staff') %>
         <% if (!isAdmin) item('/admin/courses', 'courses', 'My courses', coursesOn) %>
         <% if (isAdmin) { %>

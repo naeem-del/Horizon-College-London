@@ -53,6 +53,39 @@ The live Supabase database was checked against the Security Advisor's error-leve
 - There are no views or functions in the `public` schema.
 - All three migrations (`0001`–`0003`) are applied.
 
+## 5. Separate dev database with dummy data
+
+**Problem:** Local development used the live Supabase project, so testing on a laptop changed the real site's data.
+
+**Fix:** A second Supabase project, **horizon-dev**, now holds dummy data for testing. Local `.env` points at it; the live keys are only needed on the live server.
+
+- `npm run setup:dev` builds (or rebuilds) the dev project in one go: the same migrations as live, the storage buckets, then dummy data. It wipes and refills the dev data each time; add `-- --keep` to leave it alone.
+- Dummy data ([scripts/seed-demo.js](scripts/seed-demo.js)): an admin, 2 tutors, 10 learners, 5 courses (one unpublished), 2 batches with learner numbers, progress, evidence at every review stage, enquiries, policies and profile documents, with placeholder PDFs so downloads work.
+- **Safety lock** ([scripts/env-guard.js](scripts/env-guard.js)): `setup:dev`, `seed:demo` and `seed` stop immediately if `.env` points at the live project.
+- `npm run schema-snapshot` prints the schema, to compare two databases. Dev and live were compared after setup and are identical.
+- `.gitignore` now ignores every `.env.*` file (except `.env.example`), so no keys are ever committed.
+
+**Logins on dev:** `admin@test.local` (password from `ADMIN_PASSWORD` in the dev `.env`), `tutor@example.com` / `Tutor123!`, `student@example.com` / `Student123!`.
+
+## 6. Certificates of completion
+
+**What it does:** Courses can issue a branded certificate (A4 landscape PDF, navy and gold, with a certificate number and QR code) when a learner completes them.
+
+- **Per-course setting** (Course details → *Certificate of completion*): switch on, signatory name and job title, hours shown (e.g. "3 CPD hours"). Off by default; meant for the college's own short courses, not regulated qualifications.
+- **Automatic:** issued and emailed when everything set for the learner is done and every assignment is **accepted**: on the last lesson, on a SCORM package completing, or when an assessor accepts the last assignment.
+- **Allot by staff:** "🎓 Issue certificate" under each enrolment on a learner's page (admins, and tutors on that course). Marks the enrolment completed.
+- **Reissue / revoke** (admins): reissue picks up a corrected name or course details and revokes the old number; revoke takes an optional reason. Nothing is deleted.
+- **Learners:** "Course complete" card on the course page and *My certificates* on the dashboard, each with **View certificate** and **Download PDF**.
+- **Admin → Certificates:** every certificate, searchable by name, email, course or number; filter valid / revoked.
+- **Public check:** `/verify/<number>` (the QR code opens it) shows valid or revoked with only name, course and date.
+- **Privacy:** only the learner, admins and tutors on the course can view or download a certificate; anyone else gets "not found".
+
+**Bug fixed on the way:** accepting a learner's last assignment never marked their course as completed (only ticking a lesson or finishing SCORM did). All three now use one completion check ([certificates.js](certificates.js) `completeIfDone`).
+
+**Files:** migration [supabase/migrations/0004_certificates.sql](supabase/migrations/0004_certificates.sql) (new `certificates` table, four new `courses` columns); [certificates.js](certificates.js) (issuing, PDF drawing with `pdf-lib`, QR with `qrcode`); [routes/certificates.js](routes/certificates.js); views `certificates/view.ejs`, `public/verify.ejs`, `admin/certificates.ejs`, `partials/certificate-rows.ejs`; fonts and logo in `assets/certificate/` (Young Serif and Figtree, Open Font License); [vercel.json](vercel.json) now bundles `assets/`.
+
+**Deploying:** run `npm run migrate` against the **live** database **before** merging, or the course page, dashboard and learner pages will error. The migration only adds things, so the current live code keeps working after it runs.
+
 ## How these were tested
 
 - **Server start:** with port 3000 already in use, a second server printed the "port in use" message instead of claiming to run.

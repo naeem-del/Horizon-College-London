@@ -48,6 +48,7 @@ app.use('/', require('./routes/public'));
 app.use('/', require('./routes/auth'));
 app.use('/portal', require('./routes/portal'));
 app.use('/admin', require('./routes/admin'));
+app.use('/certificates', require('./routes/certificates'));
 
 // The page layout needs these; set safe defaults in case the request failed before `locals` ran
 // (for example when the database can't be reached while loading the session)

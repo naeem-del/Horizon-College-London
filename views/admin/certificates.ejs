@@ -1,0 +1,10 @@
+<%- include('../partials/admin-header') %>
+<div class="admin-top"><h1>Certificates</h1><a href="/verify" target="_blank">Public check page</a></div>
+<p class="muted">Certificates of completion, issued automatically when a learner finishes a course that has certificates switched on (in the course’s details), or from a learner’s page with “Issue certificate”.</p>
+<form method="get" action="/admin/certificates" class="inline-form" style="margin-bottom:16px">
+  <label class="field" style="flex:1;min-width:220px"><span>Search</span><input type="search" name="q" value="<%= q %>" placeholder="Name, email, course or certificate number"></label>
+  <label class="field" style="flex:0 0 170px"><span>Show</span><select name="show"><% [['valid','Valid'],['revoked','Revoked'],['all','All']].forEach(([v, t]) => { %><option value="<%= v %>" <%= show === v ? 'selected' : '' %>><%= t %></option><% }) %></select></label>
+  <button class="btn btn-navy btn-sm">Search</button>
+</form>
+<%- include('../partials/certificate-rows', { rows, showLearner: true }) %>
+<%- include('../partials/admin-footer') %>

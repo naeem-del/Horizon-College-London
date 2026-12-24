@@ -46,6 +46,22 @@
     </div>
   <% }) %>
 
+  <% if (certs.length) { %>
+    <h2 style="font-size:1.5rem;margin-top:40px">My certificates</h2>
+    <div class="panel">
+      <% certs.forEach(k => { %>
+        <div class="cert-row">
+          <span class="cert-card-icon" aria-hidden="true">🎓</span>
+          <span class="cert-row-text"><strong><%= k.course_title %></strong><span class="small muted">Completed on <%= longDate(k.completed_on) %> · <%= k.code %></span></span>
+          <span class="cert-card-actions">
+            <a class="btn btn-gold btn-sm" href="/certificates/<%= k.code %>">View</a>
+            <a class="btn btn-line btn-sm" href="/certificates/<%= k.code %>/download">Download PDF</a>
+          </span>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+
   <% if (feedback.length) { %>
     <h2 style="font-size:1.5rem;margin-top:40px">Recent assessor feedback</h2>
     <div class="panel">

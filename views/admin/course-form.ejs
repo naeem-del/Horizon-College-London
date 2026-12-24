@@ -42,6 +42,17 @@
   <label class="check"><input type="checkbox" name="published" <%= course.published ? 'checked' : '' %>> Published on the website</label>
   <label class="check"><input type="checkbox" name="featured" <%= course.featured ? 'checked' : '' %>> Feature on the home page</label>
   <label class="check"><input type="checkbox" name="sequential" <%= course.sequential !== 0 ? 'checked' : '' %>> Learners must finish each module before the next one opens</label>
+  <fieldset style="margin-top:18px">
+    <legend>Certificate of completion</legend>
+    <label class="check"><input type="checkbox" name="certificate_enabled" <%= course.certificate_enabled ? 'checked' : '' %>> Issue a certificate when a learner completes this course</label>
+    <p class="small muted" style="margin:4px 0 12px">Issued automatically once every lesson is done and every assignment is accepted, and emailed to the learner. Use it for the college’s own short courses: for regulated qualifications the awarding body issues the certificate.</p>
+    <div class="two">
+      <label class="field"><span>Signed by</span><input type="text" name="certificate_signatory" maxlength="120" value="<%= course.certificate_signatory || '' %>" placeholder="e.g. Naeem Ahmed"></label>
+      <label class="field"><span>Signatory’s job title</span><input type="text" name="certificate_signatory_title" maxlength="120" value="<%= course.certificate_signatory_title || '' %>" placeholder="e.g. Centre Manager, Horizon College London"></label>
+    </div>
+    <label class="field" style="max-width:340px;margin-bottom:0"><span>Hours shown on the certificate <small style="display:inline;font-weight:400">(optional)</small></span><input type="text" name="certificate_hours" maxlength="120" value="<%= course.certificate_hours || '' %>" placeholder="e.g. 3 CPD hours"></label>
+    <% if (course.id) { %><p class="small muted" style="margin:10px 0 0">Changes apply to certificates issued from now on. Ones already issued keep their details; reissue one from the learner’s page to update it.</p><% } %>
+  </fieldset>
   <button class="btn btn-navy" style="margin-top:10px"><%= course.id ? 'Save course' : 'Add course' %></button>
 </form>
 <% if (!course.id) { %>

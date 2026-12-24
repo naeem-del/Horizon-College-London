@@ -110,6 +110,21 @@ router.post('/enrol', async (req, res) => {
   res.render('public/enrol-done', { title: 'Enrolment received', name: v.name, course });
 });
 
+// Public certificate check (the QR code on each certificate opens this): only the name, course and date are shown
+router.get('/verify', (req, res) => {
+  const code = String(req.query.code || '').trim().toUpperCase();
+  if (code) return res.redirect(`/verify/${encodeURIComponent(code)}`);
+  res.render('public/verify', { title: 'Check a certificate', code: '', cert: null, searched: false });
+});
+router.get('/verify/:code', async (req, res) => {
+  const code = String(req.params.code || '').trim().toUpperCase().slice(0, 40);
+  const cert = /^HCL-\d{4}-[A-Z0-9]{6}$/.test(code)
+    ? await db.get('SELECT code, learner_name, course_title, course_level, hours, completed_on, issued_at, revoked_at FROM certificates WHERE code=?', code)
+    : null;
+  res.set('X-Robots-Tag', 'noindex');
+  res.render('public/verify', { title: 'Check a certificate', code, cert, searched: true, longDate: require('../certificates').longDate });
+});
+
 router.get('/contact', (req, res) => res.render('public/contact', { title: 'Contact' }));
 router.post('/contact', async (req, res) => {
   const name = String(req.body.name || '').trim(), email = String(req.body.email || '').trim(), message = String(req.body.message || '').trim();

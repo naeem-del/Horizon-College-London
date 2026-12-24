@@ -11,6 +11,7 @@ const mailer = require('../mailer');
 const { dueDate, markText } = require('../helpers');
 const learning = require('../learning');
 const scorm = require('../scorm');
+const certificates = require('../certificates');
 
 const adminOnly = requireRole('admin');
 router.use(requireRole('admin', 'tutor')); // tutors see dashboard, learners, their own courses and evidence review
@@ -183,6 +184,9 @@ router.post('/courses/save', adminOnly, async (req, res) => {
           VALUES (@title,@slug,@awarding_body_id,@level,@qualification_type,@framework,@duration,@study_mode,@price,@summary,@description,@entry_requirements,@assessment,@published,@featured,@sequential) RETURNING id`, data)).id;
       }
       if (image) await t.run('UPDATE courses SET image=? WHERE id=?', image.filename, courseId);
+      const certText = v => String(v || '').trim().slice(0, 120) || null;
+      await t.run('UPDATE courses SET certificate_enabled=?, certificate_signatory=?, certificate_signatory_title=?, certificate_hours=? WHERE id=?',
+        b.certificate_enabled ? 1 : 0, certText(b.certificate_signatory), certText(b.certificate_signatory_title), certText(b.certificate_hours), courseId);
       if (installed) {
         // Each unit in the package becomes a module, and each activity in it a lesson that launches that activity
         for (const [i, u] of installed.units.entries()) {
@@ -699,11 +703,15 @@ router.get('/students/:id', async (req, res, next) => {
     // Personal documents are for administrators only (tutors don't see them)
     isAdmin(req) ? documents.listFor(student.id) : null,
   ]);
+  const certs = await db.all(`SELECT * FROM certificates WHERE user_id=? AND ${isAdmin(req) ? '1=1' : `course_id IN (SELECT course_id FROM course_staff WHERE user_id=${Number(req.user.id)})`}
+    ORDER BY issued_at DESC`, student.id);
   await Promise.all(enrolments.map(async e => {
     e.progress = await learning.progress(student.id, e.course_id);
-    e.batches = (await teaches(req, e.course_id)) ? await batchList(e.course_id) : null; // only staff on the course can change the batch
+    e.teaches = await teaches(req, e.course_id);
+    e.batches = e.teaches ? await batchList(e.course_id) : null; // only staff on the course can change the batch
+    e.cert = certs.find(c => c.course_id === e.course_id && !c.revoked_at) || null;
   }));
-  res.render('admin/student', { title: student.name, student, enrolments, submissions, scormResults, courses, teaching, docs, section: student.role === 'student' ? 'learners' : 'staff' });
+  res.render('admin/student', { title: student.name, student, enrolments, submissions, scormResults, courses, teaching, docs, certs, section: student.role === 'student' ? 'learners' : 'staff' });
 });
 router.post('/students/:id/role', adminOnly, async (req, res) => {
   if (Number(req.params.id) === req.user.id) { flash(req, 'error', 'You can’t change your own role.'); return res.redirect(back(req, '/admin/students')); }
@@ -853,6 +861,47 @@ router.post('/enrolments/:id', adminOnly, async (req, res) => {
   res.redirect(back(req, '/admin/enrolments'));
 });
 
+// ---------- Certificates ----------
+// Every certificate on the courses this user can manage, newest first, with a search by name, course or number
+router.get('/certificates', async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  const show = ['valid', 'revoked', 'all'].includes(req.query.show) ? req.query.show : 'valid';
+  const rows = await db.all(`SELECT k.*, u.email FROM certificates k JOIN users u ON u.id=k.user_id
+    WHERE (@q::text = '' OR k.learner_name ILIKE @like OR k.course_title ILIKE @like OR k.code ILIKE @like OR u.email ILIKE @like)
+      AND (@show::text = 'all' OR (@show::text = 'valid') = (k.revoked_at IS NULL))
+      AND ${isAdmin(req) ? '1=1' : `k.course_id IN (SELECT course_id FROM course_staff WHERE user_id=${Number(req.user.id)})`}
+    ORDER BY k.issued_at DESC LIMIT 300`, { q, like: `%${q}%`, show });
+  res.render('admin/certificates', { title: 'Certificates', rows, q, show });
+});
+// "Allot" a certificate: staff on the course issue one even if the learner hasn't finished every item online.
+// The enrolment is marked completed, and the learner is emailed.
+router.post('/certificates/issue', async (req, res) => {
+  const userId = toId(req.body.user_id), courseId = toId(req.body.course_id);
+  const to = back(req, userId ? `/admin/students/${userId}` : '/admin/certificates');
+  if (!userId || !courseId) return res.redirect(to);
+  if (!(await teaches(req, courseId))) return noAccess(res);
+  const enrolment = await db.get('SELECT id, status FROM enrolments WHERE user_id=? AND course_id=?', userId, courseId);
+  if (!enrolment || enrolment.status === 'cancelled') { flash(req, 'error', 'They need an enrolment on this course (not cancelled) before a certificate can be issued.'); return res.redirect(to); }
+  const result = await certificates.issue(userId, courseId, { by: req.user.id });
+  if (!result) return res.redirect(to);
+  await db.run("UPDATE enrolments SET status='completed' WHERE id=? AND status IN ('pending','active')", enrolment.id);
+  flash(req, 'success', result.created ? `Certificate ${result.cert.code} issued and emailed to the learner.` : `They already have a valid certificate for this course (${result.cert.code}).`);
+  res.redirect(to);
+});
+// Revoke (withdraw) a certificate, or reissue it with the learner's current name and the course's current details
+router.post('/certificates/:id/revoke', adminOnly, async (req, res) => {
+  const cert = await certificates.revoke(req.params.id, req.body.reason);
+  flash(req, cert ? 'success' : 'error', cert ? `Certificate ${cert.code} revoked. The check page now shows it as no longer valid.` : 'That certificate was already revoked.');
+  res.redirect(back(req, '/admin/certificates'));
+});
+router.post('/certificates/:id/reissue', adminOnly, async (req, res) => {
+  const old = await certificates.revoke(req.params.id, 'Replaced by a reissued certificate');
+  if (!old || !old.course_id) { flash(req, 'error', 'Only a valid certificate for a course that still exists can be reissued.'); return res.redirect(back(req, '/admin/certificates')); }
+  const result = await certificates.issue(old.user_id, old.course_id, { by: req.user.id });
+  flash(req, 'success', `Reissued as ${result.cert.code} with the current name and course details; ${old.code} is now revoked. The learner has been emailed.`);
+  res.redirect(back(req, '/admin/certificates'));
+});
+
 // ---------- Enquiries ----------
 router.get('/enquiries', adminOnly, async (req, res) => {
   const rows = await db.all(`SELECT q.*, c.title course_title, (SELECT id FROM users u WHERE lower(u.email)=lower(q.email)) user_id
@@ -931,8 +980,14 @@ router.post('/submissions/:id', async (req, res, next) => {
     return true;
   });
   if (!saved) return locked();
+  // Accepting the last piece of work finishes the course (and issues its certificate, if it has one)
+  let certNote = '';
+  if (status === 'accepted') {
+    const done = await certificates.completeIfDone(sub.user_id, (await lessonCourse(sub.lesson_id)).course_id);
+    if (done && done.created) certNote = ` That completed the course: certificate ${done.cert.code} has been issued and emailed to the learner.`;
+  }
   const markNote = mark === null ? '' : ` Mark saved and locked: ${markText(mark, total)}.`;
-  flash(req, 'success', (status === 'accepted' ? 'Evidence accepted.' : 'Feedback sent — learner asked to resubmit.') + markNote);
+  flash(req, 'success', (status === 'accepted' ? 'Evidence accepted.' : 'Feedback sent — learner asked to resubmit.') + markNote + certNote);
   res.redirect(back(req, '/admin/submissions'));
 });
 // Admin-only safety valve for a mark entered by mistake: clears the mark so the work can be marked again

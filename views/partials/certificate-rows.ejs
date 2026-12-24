@@ -1,0 +1,25 @@
+<%# A table of certificates with view, download and (admins) reissue / revoke. Needs rows; showLearner adds a learner column. %>
+<div class="table-wrap"><table class="cert-table">
+  <tr><% if (showLearner) { %><th>Learner</th><% } %><th>Course</th><th>Certificate no.</th><th>Issued</th><th>Status</th><th></th></tr>
+  <% rows.forEach(k => { %>
+    <tr>
+      <% if (showLearner) { %><td><a href="/admin/students/<%= k.user_id %>"><strong><%= k.learner_name %></strong></a><div class="small muted"><%= k.email %></div></td><% } %>
+      <td><%= k.course_title %></td>
+      <td><span class="ln"><%= k.code %></span></td>
+      <td><%= date(k.issued_at) %><div class="small muted"><%= k.issued_by ? 'by staff' : 'automatically' %></div></td>
+      <td><% if (k.revoked_at) { %><span class="status cancelled" title="<%= k.revoke_reason || '' %>">revoked</span><div class="small muted"><%= date(k.revoked_at) %></div><% } else { %><span class="status accepted">valid</span><% } %></td>
+      <td><div class="row-actions" style="flex-wrap:wrap">
+        <a class="btn btn-line btn-sm" href="/certificates/<%= k.code %>" target="_blank">View</a>
+        <% if (!k.revoked_at) { %>
+          <a class="btn btn-line btn-sm" href="/certificates/<%= k.code %>/download">Download</a>
+          <% if (user.role === 'admin') { %>
+            <form method="post" action="/admin/certificates/<%= k.id %>/reissue" data-confirm="Reissue with <%= k.learner_name %>’s current name and the course’s current details? <%= k.code %> will be revoked and they’ll be emailed the new one."><%- include('./csrf') %><button class="btn btn-line btn-sm">Reissue</button></form>
+            <form method="post" action="/admin/certificates/<%= k.id %>/revoke" class="revoke-form" data-confirm="Revoke certificate <%= k.code %>? Anyone checking it will see it’s no longer valid."><%- include('./csrf') %>
+              <input type="text" name="reason" maxlength="200" placeholder="Reason (optional)" aria-label="Reason for revoking <%= k.code %>"><button class="btn btn-danger btn-sm">Revoke</button></form>
+          <% } %>
+        <% } %>
+      </div>      </td>
+    </tr>
+  <% }) %>
+  <% if (!rows.length) { %><tr><td colspan="<%= showLearner ? 6 : 5 %>" class="muted">No certificates found.</td></tr><% } %>
+</table></div>

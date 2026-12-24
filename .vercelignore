@@ -1,5 +1,13 @@
 # Never upload these to Vercel: secrets live in Vercel's Environment Variables, and data lives in Supabase
 .env
+.env.*
+!.env.example
+# Local tools only: not part of the site
+.agents/
+.claude/
+.mcp.json
+FIXES.pdf
 data/
 uploads/
 backups/
+DEV-CREDENTIALS.txt
