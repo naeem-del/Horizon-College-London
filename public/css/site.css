@@ -471,3 +471,22 @@ textarea { min-height: 130px; resize: vertical; }
 .verify-result dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0 0 14px; }
 .verify-result dt { color: var(--slate); }
 .verify-result dd { margin: 0; font-weight: 600; color: var(--ink); }
+
+/* Confirmation pop-up (public/js/confirm.js) */
+.hcl-confirm { border: 0; padding: 0; border-radius: 18px; width: min(440px, calc(100vw - 32px)); box-shadow: 0 30px 70px -20px rgba(20,33,61,.45); color: var(--ink); font-family: var(--sans); }
+.hcl-confirm::backdrop { background: rgba(20,33,61,.55); backdrop-filter: blur(2px); }
+.hcl-confirm[open] { animation: hcl-pop .18s ease-out; }
+.hcl-confirm[open]::backdrop { animation: hcl-fade .18s ease-out; }
+@keyframes hcl-pop { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes hcl-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hcl-confirm[open], .hcl-confirm[open]::backdrop { animation: none; } }
+.hcl-confirm-body { padding: 26px 26px 22px; position: relative; overflow: hidden; }
+.hcl-confirm-body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--gold); }
+.hcl-confirm.danger .hcl-confirm-body::before { background: var(--rose); }
+.hcl-confirm-icon { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 700 1.35rem/1 var(--serif); background: var(--dawn); color: var(--gold-deep); margin-bottom: 14px; }
+.hcl-confirm.danger .hcl-confirm-icon { background: #FBEDEB; color: var(--rose); }
+.hcl-confirm h2 { font-size: 1.45rem; margin: 0 0 8px; }
+.hcl-confirm p { margin: 0 0 22px; color: var(--slate); font-size: .98rem; line-height: 1.55; }
+.hcl-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.btn-danger-solid { background: var(--rose); color: #fff; }
+.btn-danger-solid:hover { background: #962F27; color: #fff; }

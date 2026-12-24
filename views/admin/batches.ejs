@@ -60,7 +60,7 @@
           <label class="field"><span>Start date</span><input type="date" name="start_date" value="<%= b.start_date || '' %>"></label>
           <label class="field"><span>End date</span><input type="date" name="end_date" value="<%= b.end_date || '' %>"></label>
           <button class="btn btn-navy btn-sm">Save</button>
-          <% if (!b.learners.length) { %><button class="btn btn-danger btn-sm" name="delete" value="1" onclick="return confirm('Delete <%= b.name %>?')">Delete batch</button><% } %>
+          <% if (!b.learners.length) { %><button class="btn btn-danger btn-sm" name="delete" value="1" data-confirm="Delete the batch <%= b.name %>?">Delete batch</button><% } %>
         </form>
       </details>
     </div>
@@ -91,7 +91,12 @@
   }));
   document.addEventListener('change', e => { if (e.target.name === 'enrolments') update(); });
   form.addEventListener('submit', e => {
-    if (form.batch_id.value === '' && !confirm('Take the ticked learners out of their batch? Their learner numbers will be withdrawn and not reused.')) e.preventDefault();
+    if (form.batch_id.value !== '') return;
+    if (form.dataset.confirmed) { delete form.dataset.confirmed; return; }
+    e.preventDefault();
+    hclConfirm('Take the ticked learners out of their batch? Their learner numbers will be withdrawn and not reused.').then(yes => {
+      if (yes) { form.dataset.confirmed = '1'; form.requestSubmit(e.submitter || undefined); }
+    });
   });
 })();
 </script>

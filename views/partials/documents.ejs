@@ -13,7 +13,7 @@
               <span class="small muted"><%= d.title ? docTypes[d.kind] + ' · ' : '' %><%= d.original_name %> · <%= date(d.created_at) %><%= d.uploaded_by && d.uploaded_by !== d.user_id && d.uploaded_by_name ? ' · added by ' + d.uploaded_by_name : '' %></span>
             </span>
           </span>
-          <form method="post" action="<%= base %>/<%= d.id %>/delete" onsubmit="return confirm('Delete this document? This can’t be undone.')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm">Delete</button></form>
+          <form method="post" action="<%= base %>/<%= d.id %>/delete" data-confirm="Delete this document? This can’t be undone."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger btn-sm">Delete</button></form>
         </div>
       <% }) %>
     </div>
