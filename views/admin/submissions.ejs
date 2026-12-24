@@ -39,7 +39,12 @@
   // Marks are final, so confirm before saving one
   document.querySelectorAll('.mark-form').forEach(f => f.addEventListener('submit', e => {
     const m = f.mark.value.trim();
-    if (m !== '' && !confirm('Save a mark of ' + m + (f.mark.max ? ' / ' + f.mark.max : '') + '? Once saved it is locked and can’t be changed.')) e.preventDefault();
+    if (m === '') return;
+    if (f.dataset.confirmed) { delete f.dataset.confirmed; return; }
+    e.preventDefault();
+    hclConfirm('Save a mark of ' + m + (f.mark.max ? ' / ' + f.mark.max : '') + '? Once saved it is locked and can’t be changed.', { ok: 'Save mark' }).then(yes => {
+      if (yes) { f.dataset.confirmed = '1'; f.requestSubmit(e.submitter || undefined); }
+    });
   }));
 </script>
 <% if (!rows.length) { %><div class="panel empty"><h3>All caught up</h3><p class="muted">New evidence from learners will appear here.</p></div><% } %>

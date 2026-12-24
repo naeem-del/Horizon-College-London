@@ -70,7 +70,7 @@
           <%- include('../partials/progress', { p: e.progress, label: `Progress on ${e.title}` }) %>
           <% if (e.batches && e.batches.length) { %>
             <form method="post" action="/admin/enrolments/<%= e.id %>/batch" style="display:block;margin-top:6px"><%- include('../partials/csrf') %>
-              <select name="batch_id" onchange="if (this.value || confirm('Take them out of the batch? Their learner number will be withdrawn.')) this.form.submit(); else this.value = '<%= e.batch_id || '' %>'" aria-label="Batch for <%= e.title %>">
+              <select name="batch_id" onchange="const s = this; if (s.value) return s.form.submit(); hclConfirm('Take them out of the batch? Their learner number will be withdrawn.').then(yes => { if (yes) s.form.submit(); else s.value = '<%= e.batch_id || '' %>'; })" aria-label="Batch for <%= e.title %>">
                 <option value="" <%= e.batch_id ? '' : 'selected' %>><%= e.batch_id ? 'No batch' : 'Choose a batch…' %></option>
                 <% e.batches.forEach(b => { const full = b.capacity && b.size >= b.capacity && b.id !== e.batch_id; %><option value="<%= b.id %>" <%= b.id === e.batch_id ? 'selected' : '' %> <%= full ? 'disabled' : '' %>><%= b.name %> (<%= b.code %>)<%= full ? ' · full' : '' %></option><% }) %>
               </select>
