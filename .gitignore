@@ -14,3 +14,11 @@ backups/
 
 # Local test logins (dev only)
 DEV-CREDENTIALS.txt
+
+# AI assistant skill files (local only)
+.agents/
+.claude/skills/
+skills-lock.json
+
+# Generated copy of FIXES.md
+FIXES.pdf
